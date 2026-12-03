@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gtm-payments-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gtm_user
+      POSTGRES_PASSWORD: gtm_pass
+      POSTGRES_DB: gtm_payments
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gtm_user -d gtm_payments"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gtm-payments-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://gtm_user:gtm_pass@postgres:5432/gtm_payments?schema=public
+      JWT_SECRET: ${JWT_SECRET:-gtm-challenge-jwt-secret-2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      JUNTOS_SE_FAZ_BASE_URL: ${JUNTOS_SE_FAZ_BASE_URL:-https://sandbox.juntosefaz.com.br/api}
+      JUNTOS_SE_FAZ_API_KEY: ${JUNTOS_SE_FAZ_API_KEY:-sandbox-key}
+      JUNTOS_SE_FAZ_WEBHOOK_SECRET: ${JUNTOS_SE_FAZ_WEBHOOK_SECRET:-sandbox-webhook-secret}
+      JUNTOS_SE_FAZ_TIMEOUT_MS: ${JUNTOS_SE_FAZ_TIMEOUT_MS:-10000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
