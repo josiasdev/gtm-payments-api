@@ -2,7 +2,7 @@
 
 ## Nome, descricao e objetivo
 
-A **gtm-payments-api** e uma API REST para criacao, consulta e conciliacao de transacoes de pagamento integrada ao ambiente sandbox da Juntos Se Faz. O objetivo do projeto e expor um fluxo de pagamentos consistente, com validacao de dados, persistencia em banco relacional, integracao com gateway externo por adapter, controle de estados da transacao e processamento idempotente de webhooks.
+A **gtm-payments-api** é uma API REST para criação, consulta e conciliação de transações de pagamento integrada ao ambiente sandbox da Juntos Se Faz. O objetivo do projeto e expor um fluxo de pagamentos consistente, com validacao de dados, persistencia em banco relacional, integracao com gateway externo por adapter, controle de estados da transação e processamento idempotente de webhooks.
 
 ## Tecnologias utilizadas e arquitetura adotada
 
@@ -21,21 +21,21 @@ A **gtm-payments-api** e uma API REST para criacao, consulta e conciliacao de tr
 
 A aplicacao segue organizacao modular do NestJS, com separacao por responsabilidades:
 
-- **Camada HTTP (Controllers/DTOs)**: recebe requisicoes, valida payloads com `ValidationPipe` e `class-validator`, e expõe contratos Swagger.
-- **Camada de aplicacao (Services)**: concentra regras de negocio, orquestracao de fluxo, mapeamento de status do gateway e decisao de sincronizacao.
-- **Camada de persistencia (Repository/Prisma)**: `PaymentsRepository` encapsula acesso ao Prisma/PostgreSQL, mantendo consultas e atualizacoes de pagamento isoladas da regra de negocio.
-- **Integracao externa (Adapter de Gateway)**: `GatewayModule` fornece `JuntosSeFazGatewayService`, adapter HTTP baseado em `@nestjs/axios` que centraliza autenticacao, timeout, chamadas ao sandbox e traducao de erros de upstream.
-- **Maquina de estados**: `payment-state-machine.ts` define estados finais (`PAID`, `FAILED`, `CANCELED`, `EXPIRED`) e regra de cancelamento (`canCancelPayment`), evitando transicoes invalidas.
+- **Camada HTTP (Controllers/DTOs)**: recebe requisições, valida payloads com `ValidationPipe` e `class-validator`, e expõe contratos Swagger.
+- **Camada de aplicacao (Services)**: concentra regras de negócio, orquestracao de fluxo, mapeamento de status do gateway e decisão de sincronização.
+- **Camada de persistencia (Repository/Prisma)**: `PaymentsRepository` encapsula acesso ao Prisma/PostgreSQL, mantendo consultas e atualizações de pagamento isoladas da regra de negócio.
+- **Integracao externa (Adapter de Gateway)**: `GatewayModule` fornece `JuntosSeFazGatewayService`, adapter HTTP baseado em `@nestjs/axios` que centraliza autenticação, timeout, chamadas ao sandbox e tradução de erros de upstream.
+- **Maquina de estados**: `payment-state-machine.ts` define estados finais (`PAID`, `FAILED`, `CANCELED`, `EXPIRED`) e regra de cancelamento (`canCancelPayment`), evitando transições invalidas.
 - **Modulos principais**:
-  - `AuthModule`: emissao de JWT de demonstracao.
+  - `AuthModule`: emissao de JWT de demonstração.
   - `PaymentsModule`: criacao, listagem, consulta, saldo e cancelamento de pagamentos.
   - `WebhooksModule`: recebimento e processamento idempotente de eventos do gateway.
   - `PrismaModule`: acesso ao banco.
 - **Componentes globais**: `JwtAuthGuard` aplicado globalmente (rotas publicas usam `@Public()`), `GlobalExceptionFilter` para resposta de erro padronizada e `LoggingInterceptor` para log de requisicoes HTTP.
 
-## Execucao com Docker Compose
+## Execução com Docker Compose
 
-### Pre-requisitos
+### Pré-requisitos
 
 - Docker
 - Docker Compose
