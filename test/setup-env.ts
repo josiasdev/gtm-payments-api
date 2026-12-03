@@ -4,6 +4,7 @@ const testEnv: Record<string, string> = {
   JUNTOS_SE_FAZ_BASE_URL: 'https://sandbox.juntossefaz.example',
   JUNTOS_SE_FAZ_API_KEY: 'test-api-key',
   JUNTOS_SE_FAZ_WEBHOOK_SECRET: 'test-webhook-secret',
+  JUNTOS_SE_FAZ_TIMEOUT_MS: '10000',
 };
 
 for (const [key, value] of Object.entries(testEnv)) {
