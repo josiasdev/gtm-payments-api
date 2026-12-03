@@ -1,0 +1,60 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentMethod {
+  PIX
+  BOLETO
+  CREDIT_CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELED
+  EXPIRED
+}
+
+model Payment {
+  id               String        @id @default(uuid())
+  idempotencyKey   String        @unique @map("idempotency_key")
+  externalId       String?       @unique @map("external_id")
+  orderReference   String        @map("order_reference")
+  customerName     String        @map("customer_name")
+  customerDocument String        @map("customer_document")
+  customerEmail    String        @map("customer_email")
+  amountCents      Int           @map("amount_cents")
+  paymentMethod    PaymentMethod @map("payment_method")
+  status           PaymentStatus @default(PENDING)
+  paymentUrl       String?       @map("payment_url")
+  pixCopyPaste     String?       @map("pix_copy_paste")
+  gatewayResponse  Json?         @map("gateway_response")
+  paidAt           DateTime?     @map("paid_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([paymentMethod])
+  @@index([orderReference])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id          String   @id @default(uuid())
+  eventId     String   @unique @map("event_id")
+  externalId  String   @map("external_id")
+  eventType   String   @map("event_type")
+  payload     Json
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@index([externalId])
+  @@map("webhook_events")
+}
