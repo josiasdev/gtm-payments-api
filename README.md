@@ -1,81 +1,199 @@
 # GTM Payments API
 
-API REST para criação, consulta e conciliação de transações de pagamento, integrada ao sandbox Juntos Se Faz.
+## Nome, descricao e objetivo
 
-## Tecnologias
+A **gtm-payments-api** e uma API REST para criacao, consulta e conciliacao de transacoes de pagamento integrada ao ambiente sandbox da Juntos Se Faz. O objetivo do projeto e expor um fluxo de pagamentos consistente, com validacao de dados, persistencia em banco relacional, integracao com gateway externo por adapter, controle de estados da transacao e processamento idempotente de webhooks.
 
-- Node.js
-- NestJS
+## Tecnologias utilizadas e arquitetura adotada
+
+### Tecnologias
+
+- Node.js 20+
+- NestJS 12
 - TypeScript
-- Prisma
-- PostgreSQL
+- Prisma ORM
+- PostgreSQL 16
 - Jest e Supertest
+- Swagger/OpenAPI (`@nestjs/swagger`)
+- Docker e Docker Compose
 
-## Configuração
+### Arquitetura
 
-### Pré-requisitos
+A aplicacao segue organizacao modular do NestJS, com separacao por responsabilidades:
+
+- **Camada HTTP (Controllers/DTOs)**: recebe requisicoes, valida payloads com `ValidationPipe` e `class-validator`, e expõe contratos Swagger.
+- **Camada de aplicacao (Services)**: concentra regras de negocio, orquestracao de fluxo, mapeamento de status do gateway e decisao de sincronizacao.
+- **Camada de persistencia (Repository/Prisma)**: `PaymentsRepository` encapsula acesso ao Prisma/PostgreSQL, mantendo consultas e atualizacoes de pagamento isoladas da regra de negocio.
+- **Integracao externa (Adapter de Gateway)**: `GatewayModule` fornece `JuntosSeFazGatewayService`, adapter HTTP baseado em `@nestjs/axios` que centraliza autenticacao, timeout, chamadas ao sandbox e traducao de erros de upstream.
+- **Maquina de estados**: `payment-state-machine.ts` define estados finais (`PAID`, `FAILED`, `CANCELED`, `EXPIRED`) e regra de cancelamento (`canCancelPayment`), evitando transicoes invalidas.
+- **Modulos principais**:
+  - `AuthModule`: emissao de JWT de demonstracao.
+  - `PaymentsModule`: criacao, listagem, consulta, saldo e cancelamento de pagamentos.
+  - `WebhooksModule`: recebimento e processamento idempotente de eventos do gateway.
+  - `PrismaModule`: acesso ao banco.
+- **Componentes globais**: `JwtAuthGuard` aplicado globalmente (rotas publicas usam `@Public()`), `GlobalExceptionFilter` para resposta de erro padronizada e `LoggingInterceptor` para log de requisicoes HTTP.
+
+## Execucao com Docker Compose
+
+### Pre-requisitos
+
+- Docker
+- Docker Compose
+
+### Passo a passo
+
+1. Clone o repositorio e acesse a raiz do projeto.
+2. Opcionalmente, crie um arquivo `.env` na raiz para sobrescrever valores padrao do `docker-compose.yml` (especialmente segredos e credenciais do gateway).
+3. Suba a aplicacao e o banco:
+
+```bash
+docker compose up --build
+```
+
+4. Aguarde a inicializacao:
+   - `postgres`: sobe com healthcheck.
+   - `api`: executa `prisma migrate deploy` e inicia em modo producao.
+5. Acesse:
+   - API: `http://localhost:3000`
+   - Swagger UI: `http://localhost:3000/docs`
+6. Para encerrar:
+
+```bash
+docker compose down
+```
+
+Para remover tambem o volume do PostgreSQL:
+
+```bash
+docker compose down -v
+```
+
+## Execucao local sem Docker
+
+### Pre-requisitos
 
 - Node.js 20.19+ ou 22.12+
 - npm
-- PostgreSQL
+- PostgreSQL acessivel localmente
 
-### Instalação
+### Passo a passo
+
+1. Instale as dependencias:
 
 ```bash
 npm install
 ```
 
-### Variáveis de ambiente
+2. Configure as variaveis de ambiente:
 
-A aplicação valida as variáveis obrigatórias no boot. Configure-as antes de iniciar:
+```bash
+cp .env.example .env
+```
 
-| Variável | Descrição |
-|---|---|
-| `DATABASE_URL` | URL de conexão com o PostgreSQL |
-| `JWT_SECRET` | Segredo usado para assinar e validar tokens JWT |
-| `JUNTOS_SE_FAZ_BASE_URL` | URL base da integração Juntos Se Faz |
-| `JUNTOS_SE_FAZ_API_KEY` | Chave de API da integração Juntos Se Faz |
-| `JUNTOS_SE_FAZ_WEBHOOK_SECRET` | Segredo para validação de webhooks Juntos Se Faz |
+Edite `.env` com valores validos para seu ambiente local. Nao versione segredos.
 
-Variáveis opcionais:
+3. Gere o client Prisma e aplique migracoes:
 
-| Variável | Descrição | Padrão |
-|---|---|---|
-| `PORT` | Porta HTTP da API | `3000` |
-| `AUTH_DEMO_CLIENT_ID` | Client ID aceito pelo endpoint de token de demonstração | `demo-client` |
-| `AUTH_DEMO_API_KEY` | API key aceita pelo endpoint de token de demonstração | `demo-api-key` |
-| `JWT_EXPIRES_IN_SECONDS` | Tempo de expiração do JWT em segundos | `3600` |
+```bash
+npx prisma generate
+npx prisma migrate deploy
+```
 
-## Execução
+4. Inicie a aplicacao:
 
 ```bash
 # desenvolvimento
 npm run start:dev
 
-# produção
+# producao
 npm run build
 npm run start:prod
 ```
 
-Por padrão, a API roda em `http://localhost:3000` e a documentação Swagger em `http://localhost:3000/docs`.
+## Variaveis de ambiente
 
-## Autenticação
+Tabela baseada em `.env.example`. Valores reais de segredo/credencial devem ser fornecidos por ambiente seguro e nao devem ser expostos em documentacao ou commits.
 
-As rotas são protegidas por JWT por padrão. Rotas públicas precisam ser marcadas com `@Public()`.
+| Variavel | Obrigatoria | Descricao | Exemplo/valor de referencia |
+|---|---|---|---|
+| `NODE_ENV` | Nao | Ambiente de execucao da aplicacao. | `development` |
+| `PORT` | Nao | Porta HTTP da API. | `3000` |
+| `DATABASE_URL` | Sim | URL de conexao PostgreSQL usada pelo Prisma. | `postgresql://<user>:<password>@<host>:5432/<db>?schema=public` |
+| `JWT_SECRET` | Sim | Segredo para assinar e validar JWT. | definir valor forte no ambiente |
+| `JWT_EXPIRES_IN` | Nao | Tempo de expiracao do token conforme configuracao do ambiente. | `1d` |
+| `JUNTOS_SE_FAZ_BASE_URL` | Sim | URL base do sandbox Juntos Se Faz. | `https://sandbox.juntosefaz.com.br/api` |
+| `JUNTOS_SE_FAZ_API_KEY` | Sim | Credencial de API do gateway sandbox. | definir no ambiente |
+| `JUNTOS_SE_FAZ_WEBHOOK_SECRET` | Sim | Segredo compartilhado para validar webhooks. | definir no ambiente |
+| `JUNTOS_SE_FAZ_TIMEOUT_MS` | Nao | Timeout das chamadas HTTP ao gateway, em milissegundos. | `10000` |
 
-Para obter um token de demonstração no Swagger UI, use o endpoint:
+Observacao: a validacao de boot exige `DATABASE_URL`, `JWT_SECRET`, `JUNTOS_SE_FAZ_BASE_URL`, `JUNTOS_SE_FAZ_API_KEY` e `JUNTOS_SE_FAZ_WEBHOOK_SECRET`. Credenciais de demonstracao do endpoint de token podem ser configuradas por `AUTH_DEMO_CLIENT_ID` e `AUTH_DEMO_API_KEY` (padroes: `demo-client` e `demo-api-key`).
+
+## Integracao escolhida: Juntos Se Faz Sandbox
+
+A integracao implementada utiliza o sandbox da Juntos Se Faz por meio do adapter `JuntosSeFazGatewayService`. O servico envia `Authorization: Bearer <JUNTOS_SE_FAZ_API_KEY>`, aplica timeout configuravel e converte falhas de comunicacao/upstream em erros HTTP adequados.
+
+### Fluxo de criacao de pagamento
+
+1. Cliente autenticado chama `POST /payments` com `CreatePaymentDto`.
+2. O campo `idempotencyKey` (body) e verificado no repositorio:
+   - se ja existir pagamento com a mesma chave, a API retorna o registro existente;
+   - em corrida de concorrencia, violacao unica (`P2002`) e tratada com nova leitura e retorno do registro existente.
+3. A API chama o gateway `POST /payments` com valor em BRL (`amountCents / 100`), `currency=BRL`, `reference`, `method` e, opcionalmente, `status` quando `simulateStatus` e informado.
+4. O status retornado pelo gateway e mapeado para o enum interno `PaymentStatus`.
+5. O pagamento e persistido com `externalId`, `pixCopyPaste` (quando houver), `gatewayResponse` e status mapeado.
+
+### Simulacao de status
+
+No ambiente sandbox, o campo opcional `simulateStatus` no `POST /payments` permite solicitar status simulado ao gateway (`pending`, `approved`, `declined`, `failed`). O status final armazenado depende do mapeamento aplicado pelo servico.
+
+### Consulta de pagamento e saldo
+
+- `GET /payments/:id`: retorna pagamento por ID. Se o pagamento nao estiver em estado final e possuir `externalId`, a API consulta `GET /payments/:id` no gateway (com `reference`) para sincronizar status e `pixCopyPaste`.
+- `GET /payments`: lista pagamentos com paginacao e filtros (`status`, `paymentMethod`, `orderReference`).
+- `GET /payments/balance`: consulta saldo no gateway (`GET /balance`).
+
+### Cancelamento/estorno
+
+- `POST /payments/:id/cancel`: permitido apenas quando `canCancelPayment` retorna verdadeiro (estados nao finais: `PENDING`, `PROCESSING`).
+- A API solicita refund no gateway (`POST /refunds`) e, em caso de sucesso, atualiza o pagamento local para `CANCELED`.
+- Tentativa de cancelar pagamento em estado final retorna erro de regra de negocio (`422 Unprocessable Entity`).
+
+### Webhook idempotente
+
+- Endpoint: `POST /webhooks/juntos-se-faz` (publico).
+- Autenticacao do webhook: header `x-webhook-secret` deve corresponder a `JUNTOS_SE_FAZ_WEBHOOK_SECRET`.
+- Idempotencia: `eventId` e unico na tabela `webhook_events`. Se o evento ja foi processado, a API retorna `received: true, duplicated: true`.
+- Processamento transacional:
+  - registra evento;
+  - busca pagamento por `externalId`;
+  - ignora com `received: true, ignored: true` quando pagamento nao existe, estado ja e final ou status nao e mapeavel;
+  - atualiza status do pagamento quando aplicavel; para `PAID`, preenche `paidAt` se ainda nao existir.
+- Concorrencia: violacao unica (`P2002`) e tratada como duplicidade idempotente.
+
+## Swagger UI e guia rapido de autenticacao
+
+- Swagger UI: `http://localhost:3000/docs`
+- Esquema de seguranca: Bearer JWT (`JWT-auth`).
+
+### Obter token JWT
+
+Endpoint:
 
 ```http
 POST /auth/token
 Content-Type: application/json
+```
 
+Body de exemplo:
+
+```json
 {
   "clientId": "demo-client",
   "apiKey": "demo-api-key"
 }
 ```
 
-Resposta:
+Resposta de exemplo:
 
 ```json
 {
@@ -85,32 +203,45 @@ Resposta:
 }
 ```
 
-No Swagger, use o valor de `access_token` no botão Authorize com o esquema Bearer.
-
-## Observabilidade
-
-- Erros HTTP passam pelo filtro global e retornam `statusCode`, `message`, `error`, `timestamp` e `path`, sem stack trace.
-- Requisições HTTP são registradas pelo interceptor de logging com método, rota, status code e duração em milissegundos.
+No Swagger, clique em **Authorize**, informe o valor de `access_token` no campo Bearer e execute os endpoints protegidos de `Payments`.
 
 ## Testes
 
+### Testes unitarios
+
 ```bash
-# testes unitários
-npm run test
+npm test
+```
 
-# testes e2e
+### Testes E2E
+
+```bash
 npm run test:e2e
+```
 
-# cobertura
+### Cobertura (opcional)
+
+```bash
 npm run test:cov
 ```
 
-## Scripts úteis
+## Utilizacao de Inteligencia Artificial
 
-```bash
-# lint
-npm run lint
+Ferramentas utilizadas:
 
-# format
-npm run format
-```
+- **OpenCode**: agente de codificacao usado no fluxo de desenvolvimento para inspecao do repositorio, planejamento da tarefa, edicao de arquivos, execucao de comandos de validacao e organizacao das entregas.
+- **Gemini**: modelo utilizado como apoio para revisao textual/tecnica e refinamento de documentacao, quando aplicavel ao fluxo de trabalho.
+
+Etapas em que a IA foi utilizada:
+
+- Levantamento do contexto do codigo e dos requisitos da TASK-05.
+- Planejamento da estrutura do README e dos pontos de validacao.
+- Revisao de consistencia entre documentacao, configuracao de ambiente, endpoints e comportamento implementado.
+- Apoio na execucao e consolidacao de evidencias de testes/build/execucao local.
+
+Como o codigo foi revisado, validado e testado:
+
+- Revisao manual das alteracoes geradas, com conferencia contra codigo-fonte (`controllers`, `services`, `DTOs`, `schema`, `docker-compose`, `.env.example`).
+- Validacao automatizada com `npm run build`, `npm test` e `npm run test:e2e`.
+- Validacao operacional com `docker compose up --build`, verificacao da disponibilidade da API/Swagger e encerramento controlado dos containers.
+- Nenhum segredo real foi incluido na documentacao; variaveis sensiveis foram descritas por finalidade/exemplo.
