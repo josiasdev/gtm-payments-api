@@ -9,6 +9,8 @@ import { validate } from './config/env.validation';
 import { AuthModule } from './modules/auth/auth.module';
 import { GatewayModule } from './modules/gateway/gateway.module';
 import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -17,8 +19,10 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
       cache: true,
       validate,
     }),
+    PrismaModule,
     AuthModule,
     GatewayModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [
