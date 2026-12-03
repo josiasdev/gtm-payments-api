@@ -25,7 +25,7 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('GTM Payments API')
     .setDescription(
-      'API RESTful para criacao, consulta e conciliacao de transacoes de pagamento integrada ao sandbox Juntos Se Faz.',
+      'API RESTful para criação, consulta e conciliação de transações de pagamento integrada ao sandbox Juntos Se Faz.',
     )
     .setVersion('1.0.0')
     .addBearerAuth(
