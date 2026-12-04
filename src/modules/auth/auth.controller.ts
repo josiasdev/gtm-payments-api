@@ -13,10 +13,14 @@ export class AuthController {
   @Public()
   @Post('token')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Generate a demo JWT access token' })
-  @ApiOkResponse({ type: TokenResponseDto })
-  @ApiBadRequestResponse({ description: 'Invalid request payload' })
-  @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
+  @ApiOperation({
+    summary: 'Gerar token JWT de demonstracao',
+    description:
+      'Gera um access_token JWT para testes no Swagger. Use clientId "demo-client" e apiKey "demo-api-key" (ou os valores configurados no ambiente).',
+  })
+  @ApiOkResponse({ type: TokenResponseDto, description: 'Token JWT gerado com sucesso' })
+  @ApiBadRequestResponse({ description: 'Payload invalido' })
+  @ApiUnauthorizedResponse({ description: 'Credenciais invalidas' })
   createToken(@Body() body: TokenRequestDto): TokenResponseDto {
     return this.authService.createToken(body.clientId, body.apiKey);
   }

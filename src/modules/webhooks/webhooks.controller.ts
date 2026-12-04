@@ -30,15 +30,19 @@ export class WebhooksController {
   @Public()
   @Post('juntos-se-faz')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Receive Juntos Se Faz payment webhook' })
+  @ApiOperation({
+    summary: 'Receber webhook de pagamento Juntos Se Faz',
+    description:
+      'Recebe eventos de pagamento do gateway. Exige o header x-webhook-secret valido. O processamento e idempotente por eventId: eventos duplicados sao reconhecidos sem alterar o pagamento novamente.',
+  })
   @ApiHeader({
     name: 'x-webhook-secret',
-    description: 'Shared secret for webhook authentication',
+    description: 'Segredo compartilhado para autenticacao do webhook',
     required: true,
   })
-  @ApiOkResponse({ description: 'Webhook received' })
-  @ApiBadRequestResponse({ description: 'Invalid webhook payload' })
-  @ApiUnauthorizedResponse({ description: 'Missing or invalid webhook secret' })
+  @ApiOkResponse({ description: 'Webhook recebido e processado (ou identificado como duplicado/ignorado)' })
+  @ApiBadRequestResponse({ description: 'Payload de webhook invalido' })
+  @ApiUnauthorizedResponse({ description: 'Segredo do webhook ausente ou invalido' })
   async handleJuntosSeFazWebhook(
     @Headers('x-webhook-secret') webhookSecret: string | undefined,
     @Body() dto: WebhookPayloadDto,

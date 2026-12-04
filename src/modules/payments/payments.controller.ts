@@ -30,39 +30,50 @@ import { PaymentsService } from './payments.service';
 
 @ApiTags('Payments')
 @ApiBearerAuth('JWT-auth')
-@ApiUnauthorizedResponse({ description: 'Missing or invalid JWT token' })
-@ApiBadGatewayResponse({ description: 'Upstream gateway error' })
+@ApiUnauthorizedResponse({ description: 'Token JWT ausente ou invalido' })
+@ApiBadGatewayResponse({ description: 'Erro ao comunicar com o gateway de pagamento' })
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly paymentsService: PaymentsService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Create a payment with idempotency support' })
+  @ApiOperation({
+    summary: 'Criar pagamento',
+    description:
+      'Cria um pagamento no sandbox Juntos Se Faz. O campo idempotencyKey evita cobranca duplicada: se a mesma chave for enviada novamente, a API retorna o pagamento ja existente.',
+  })
   @ApiCreatedResponse({
-    description: 'Payment created or existing idempotent payment returned',
+    description: 'Pagamento criado ou pagamento idempotente existente retornado',
     type: PaymentResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Invalid request payload' })
-  @ApiUnprocessableEntityResponse({ description: 'Unprocessable payment request' })
+  @ApiBadRequestResponse({ description: 'Payload invalido' })
+  @ApiUnprocessableEntityResponse({ description: 'Requisicao de pagamento nao processavel' })
   create(@Body() dto: CreatePaymentDto) {
     return this.paymentsService.create(dto);
   }
 
   @Get()
-  @ApiOperation({ summary: 'List payments with pagination and filters' })
+  @ApiOperation({
+    summary: 'Listar pagamentos',
+    description:
+      'Lista pagamentos com paginacao e filtros opcionais por status, metodo de pagamento e referencia do pedido.',
+  })
   @ApiOkResponse({
-    description: 'Paginated payments list',
+    description: 'Lista paginada de pagamentos',
     type: PaginatedPaymentsResponseDto,
   })
-  @ApiBadRequestResponse({ description: 'Invalid query parameters' })
+  @ApiBadRequestResponse({ description: 'Parametros de consulta invalidos' })
   findAll(@Query() query: ListPaymentsQueryDto) {
     return this.paymentsService.findAll(query);
   }
 
   @Get('balance')
-  @ApiOperation({ summary: 'Get gateway balance' })
+  @ApiOperation({
+    summary: 'Consultar saldo no gateway',
+    description: 'Consulta o saldo disponivel no sandbox Juntos Se Faz.',
+  })
   @ApiOkResponse({
-    description: 'Gateway balance',
+    description: 'Saldo retornado pelo gateway',
     type: GatewayBalanceResponseDto,
   })
   getGatewayBalance() {
@@ -70,21 +81,29 @@ export class PaymentsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get payment by id' })
-  @ApiOkResponse({ description: 'Payment found', type: PaymentResponseDto })
-  @ApiBadRequestResponse({ description: 'Invalid payment id' })
-  @ApiNotFoundResponse({ description: 'Payment not found' })
+  @ApiOperation({
+    summary: 'Consultar pagamento por ID',
+    description:
+      'Busca um pagamento local por UUID. Quando o pagamento ainda nao esta em estado final e possui externalId, a API sincroniza o status com o gateway antes de responder.',
+  })
+  @ApiOkResponse({ description: 'Pagamento encontrado', type: PaymentResponseDto })
+  @ApiBadRequestResponse({ description: 'ID de pagamento invalido' })
+  @ApiNotFoundResponse({ description: 'Pagamento nao encontrado' })
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.paymentsService.findOne(id);
   }
 
   @Post(':id/cancel')
-  @ApiOperation({ summary: 'Cancel a payment when state transition is allowed' })
-  @ApiOkResponse({ description: 'Payment canceled', type: PaymentResponseDto })
-  @ApiBadRequestResponse({ description: 'Invalid payment id' })
-  @ApiNotFoundResponse({ description: 'Payment not found' })
+  @ApiOperation({
+    summary: 'Cancelar pagamento',
+    description:
+      'Solicita cancelamento/estorno de um pagamento nao final. Pagamentos em estado final (PAID, FAILED, CANCELED, EXPIRED) nao podem ser cancelados.',
+  })
+  @ApiOkResponse({ description: 'Pagamento cancelado com sucesso', type: PaymentResponseDto })
+  @ApiBadRequestResponse({ description: 'ID de pagamento invalido' })
+  @ApiNotFoundResponse({ description: 'Pagamento nao encontrado' })
   @ApiUnprocessableEntityResponse({
-    description: 'Payment is in a final state and cannot be canceled',
+    description: 'Pagamento em estado final nao pode ser cancelado',
   })
   cancel(@Param('id', ParseUUIDPipe) id: string) {
     return this.paymentsService.cancel(id);

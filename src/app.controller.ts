@@ -10,15 +10,24 @@ export class AppController {
 
   @Public()
   @Get()
+  @ApiOperation({
+    summary: 'Mensagem inicial da API',
+    description: 'Endpoint simples para confirmar que a API esta respondendo.',
+  })
+  @ApiOkResponse({ description: 'API respondendo' })
   getHello(): string {
     return this.appService.getHello();
   }
 
   @Public()
   @Get('health')
-  @ApiOperation({ summary: 'Check API, database and gateway health' })
+  @ApiOperation({
+    summary: 'Verificar saude da API e dependencias',
+    description:
+      'Verifica a disponibilidade da API, do banco de dados e do gateway Juntos Se Faz. Retorna 200 quando tudo estiver ok ou 503 quando alguma dependencia estiver indisponivel.',
+  })
   @ApiOkResponse({
-    description: 'Health check passed',
+    description: 'Verificacao de saude concluida com sucesso',
     schema: {
       example: {
         status: 'ok',
@@ -27,7 +36,7 @@ export class AppController {
       },
     },
   })
-  @ApiServiceUnavailableResponse({ description: 'One or more dependencies are down' })
+  @ApiServiceUnavailableResponse({ description: 'Uma ou mais dependencias indisponiveis' })
   getHealth() {
     return this.appService.getHealth();
   }
