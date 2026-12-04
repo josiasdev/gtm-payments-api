@@ -17,7 +17,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const { statusCode, message, error } = this.getErrorResponse(exception);
+    const { statusCode, message, error, details } = this.getErrorResponse(exception);
 
     if (statusCode >= 500) {
       this.logger.error(
@@ -34,6 +34,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       statusCode,
       message,
       error,
+      ...details,
       timestamp: new Date().toISOString(),
       path: request.url,
     });
@@ -43,6 +44,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     statusCode: number;
     message: string | string[];
     error: string;
+    details?: Record<string, unknown>;
   } {
     if (exception instanceof HttpException) {
       const statusCode = exception.getStatus();
@@ -66,7 +68,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           HttpStatus[statusCode] ??
           exception.name;
 
-        return { statusCode, message, error };
+        const details: Record<string, unknown> = {};
+        if (response.status !== undefined) details.status = response.status;
+        if (response.checks !== undefined) details.checks = response.checks;
+
+        return {
+          statusCode,
+          message,
+          error,
+          ...(Object.keys(details).length > 0 ? { details } : {}),
+        };
       }
 
       return {
