@@ -1,4 +1,5 @@
 import { BadGatewayException, HttpException, HttpStatus, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
 import { AxiosError, AxiosHeaders, AxiosResponse } from 'axios';
@@ -43,6 +44,10 @@ describe('JuntosSeFazGatewayService', () => {
       providers: [
         JuntosSeFazGatewayService,
         { provide: HttpService, useValue: httpService },
+        {
+          provide: ConfigService,
+          useValue: { get: jest.fn().mockReturnValue(undefined) },
+        },
       ],
     }).compile();
 
@@ -196,6 +201,48 @@ describe('JuntosSeFazGatewayService', () => {
     await expect(service.getBalance()).rejects.toMatchObject({
       status: 502,
       response: { message: 'Juntos Se Faz: request timeout' },
+    });
+  });
+
+  it('returns local mock responses when mock mode is enabled', async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        JuntosSeFazGatewayService,
+        { provide: HttpService, useValue: httpService },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'JUNTOS_SE_FAZ_MOCK_ENABLED' ? 'true' : undefined,
+            ),
+          },
+        },
+      ],
+    }).compile();
+
+    const mockService = module.get(JuntosSeFazGatewayService);
+
+    const created = await mockService.createPayment({
+      amount: 1.5,
+      currency: 'BRL',
+      reference: 'ORDER-1',
+      method: 'pix',
+      status: 'pending',
+    });
+
+    expect(created.id).toMatch(/^mock_pay_/);
+    expect(created.status).toBe('pending');
+    expect(created.pix_code).toContain('ORDER-1');
+    expect(httpService.request).not.toHaveBeenCalled();
+
+    await expect(mockService.getBalance()).resolves.toEqual({
+      available: 100000,
+      currency: 'BRL',
+      mock: true,
+    });
+    await expect(mockService.checkHealth()).resolves.toEqual({
+      status: 'ok',
+      mock: true,
     });
   });
 });
