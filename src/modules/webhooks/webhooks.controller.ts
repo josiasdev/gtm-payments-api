@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiBadRequestResponse,
   ApiHeader,
   ApiOkResponse,
   ApiOperation,
@@ -36,6 +37,7 @@ export class WebhooksController {
     required: true,
   })
   @ApiOkResponse({ description: 'Webhook received' })
+  @ApiBadRequestResponse({ description: 'Invalid webhook payload' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid webhook secret' })
   async handleJuntosSeFazWebhook(
     @Headers('x-webhook-secret') webhookSecret: string | undefined,

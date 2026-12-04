@@ -120,13 +120,15 @@ Tabela baseada em `.env.example`. Valores reais de segredo/credencial devem ser 
 | `PORT` | Nao | Porta HTTP da API. | `3000` |
 | `DATABASE_URL` | Sim | URL de conexao PostgreSQL usada pelo Prisma. | `postgresql://<user>:<password>@<host>:5432/<db>?schema=public` |
 | `JWT_SECRET` | Sim | Segredo para assinar e validar JWT. | definir valor forte no ambiente |
-| `JWT_EXPIRES_IN` | Nao | Tempo de expiracao do token conforme configuracao do ambiente. | `1d` |
+| `JWT_EXPIRES_IN_SECONDS` | Nao | Tempo de expiracao do JWT em segundos (a aplicacao tambem aceita `JWT_EXPIRES_IN` como fallback). | `3600` |
 | `JUNTOS_SE_FAZ_BASE_URL` | Sim | URL base do sandbox Juntos Se Faz. | `https://sandbox.juntosefaz.com.br/api` |
 | `JUNTOS_SE_FAZ_API_KEY` | Sim | Credencial de API do gateway sandbox. | definir no ambiente |
 | `JUNTOS_SE_FAZ_WEBHOOK_SECRET` | Sim | Segredo compartilhado para validar webhooks. | definir no ambiente |
 | `JUNTOS_SE_FAZ_TIMEOUT_MS` | Nao | Timeout das chamadas HTTP ao gateway, em milissegundos. | `10000` |
+| `AUTH_DEMO_CLIENT_ID` | Nao | Client ID aceito pelo endpoint de token de demonstracao. | `demo-client` |
+| `AUTH_DEMO_API_KEY` | Nao | API key aceita pelo endpoint de token de demonstracao. | `demo-api-key` |
 
-Observacao: a validacao de boot exige `DATABASE_URL`, `JWT_SECRET`, `JUNTOS_SE_FAZ_BASE_URL`, `JUNTOS_SE_FAZ_API_KEY` e `JUNTOS_SE_FAZ_WEBHOOK_SECRET`. Credenciais de demonstracao do endpoint de token podem ser configuradas por `AUTH_DEMO_CLIENT_ID` e `AUTH_DEMO_API_KEY` (padroes: `demo-client` e `demo-api-key`).
+Observacao: a validacao de boot exige `DATABASE_URL`, `JWT_SECRET`, `JUNTOS_SE_FAZ_BASE_URL`, `JUNTOS_SE_FAZ_API_KEY` e `JUNTOS_SE_FAZ_WEBHOOK_SECRET`. As credenciais de demonstracao possuem valores padrao locais (`demo-client` / `demo-api-key`) e devem ser sobrescritas por ambiente quando necessario.
 
 ## Integracao escolhida: Juntos Se Faz Sandbox
 
@@ -173,6 +175,7 @@ No ambiente sandbox, o campo opcional `simulateStatus` no `POST /payments` permi
 ## Swagger UI e guia rapido de autenticacao
 
 - Swagger UI: `http://localhost:3000/docs`
+- Health check: `GET /health` (publico, verifica API/banco/gateway)
 - Esquema de seguranca: Bearer JWT (`JWT-auth`).
 
 ### Obter token JWT
@@ -227,21 +230,22 @@ npm run test:cov
 
 ## Utilizacao de Inteligencia Artificial
 
-Ferramentas utilizadas:
+Ferramentas utilizadas e etapas em que foram empregadas:
 
-- **OpenCode**: agente de codificacao usado no fluxo de desenvolvimento para inspecao do repositorio, planejamento da tarefa, edicao de arquivos, execucao de comandos de validacao e organizacao das entregas.
-- **Gemini**: modelo utilizado como apoio para revisao textual/tecnica e refinamento de documentacao, quando aplicavel ao fluxo de trabalho.
+- **OpenCode**: agente de codificacao usado durante o desenvolvimento para inspecao do repositorio, planejamento por tarefas, geracao/ajuste de codigo, execucao de comandos de validacao e organizacao de commits/PRs.
+- **Gemini**: modelo usado como apoio de revisao textual/tecnica e refinamento de documentacao, com validacao final humana antes da incorporacao.
 
-Etapas em que a IA foi utilizada:
+Funcionalidades ou trechos especificos desenvolvidos com auxilio de IA e finalidade do uso:
 
-- Levantamento do contexto do codigo e dos requisitos da TASK-05.
-- Planejamento da estrutura do README e dos pontos de validacao.
-- Revisao de consistencia entre documentacao, configuracao de ambiente, endpoints e comportamento implementado.
-- Apoio na execucao e consolidacao de evidencias de testes/build/execucao local.
+- **Estrutura inicial de DTOs e documentacao Swagger/OpenAPI**: apoio na definicao de contratos de entrada/saida e anotacoes (`@Api*`) para tornar os endpoints testaveis no Swagger.
+- **Adapter HTTP da integracao Juntos Se Faz**: apoio na estruturacao do `JuntosSeFazGatewayService` (chamadas, timeout, headers e mapeamento de erros de upstream) para isolar a integracao externa.
+- **Maquina de estados e regras de idempotencia**: apoio na organizacao das transicoes de `PaymentStatus`, bloqueio de cancelamento em estado final e tratamento idempotente por `idempotencyKey`/`eventId`.
+- **Testes unitarios e E2E**: apoio na criacao/ajuste de cenarios de sucesso, erro e regressao (auth, payments, webhooks e fluxo E2E), com execucao local para confirmacao.
+- **Documentacao (`README.md`) e checklist de entrega**: apoio na consolidacao das instrucoes de execucao, variaveis de ambiente e evidencias de validacao.
 
 Como o codigo foi revisado, validado e testado:
 
 - Revisao manual das alteracoes geradas, com conferencia contra codigo-fonte (`controllers`, `services`, `DTOs`, `schema`, `docker-compose`, `.env.example`).
 - Validacao automatizada com `npm run build`, `npm test` e `npm run test:e2e`.
-- Validacao operacional com `docker compose up --build`, verificacao da disponibilidade da API/Swagger e encerramento controlado dos containers.
-- Nenhum segredo real foi incluido na documentacao; variaveis sensiveis foram descritas por finalidade/exemplo.
+- Validacao operacional com `docker compose up --build`, verificacao de `GET /health`, `GET /docs` e fluxo de autenticacao/listagem, seguida de `docker compose down`.
+- Conferencia de seguranca: `.env` nao versionado, sem exposicao de segredos reais no codigo/documentacao, e webhook protegido por `x-webhook-secret`.

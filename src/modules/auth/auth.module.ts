@@ -14,9 +14,14 @@ import { JwtStrategy } from './jwt.strategy';
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: Number(
-            configService.get<string>('JWT_EXPIRES_IN_SECONDS') ?? 3600,
-          ),
+          expiresIn: (() => {
+            const configured =
+              configService.get<string>('JWT_EXPIRES_IN_SECONDS') ??
+              configService.get<string>('JWT_EXPIRES_IN') ??
+              '3600';
+            const parsed = Number(configured);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 3600;
+          })(),
         },
       }),
     }),
