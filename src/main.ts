@@ -25,15 +25,37 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('GTM Payments API')
     .setDescription(
-      'API RESTful para criação, consulta e conciliação de transações de pagamento integrada ao sandbox Juntos Se Faz.',
+      [
+        'API REST para criacao, consulta e conciliacao de transacoes de pagamento integrada ao sandbox Juntos Se Faz.',
+        '',
+        'Autor: Francisco Josias da Silva Batista',
+        'Projeto: desafio tecnico GTM Holding | gtm-payments-api',
+        '',
+        'Como testar no Swagger:',
+        '1. Execute POST /auth/token com as credenciais de demonstracao para gerar o JWT.',
+        '2. Clique em Authorize e informe o access_token retornado no esquema Bearer (JWT-auth).',
+        '3. Execute os endpoints de pagamentos e consulte os retornos e codigos de erro.',
+        '4. Para webhook, use POST /webhooks/juntos-se-faz com o header x-webhook-secret configurado no ambiente.',
+        '',
+        'Links:',
+        'Portfólio: https://josias-batista-portfolio.vercel.app',
+        'LinkedIn: https://www.linkedin.com/in/josias-batista/',
+        'GitHub: https://github.com/josiasdev',
+      ].join('\n'),
     )
     .setVersion('1.0.0')
+    .setContact(
+      'Francisco Josias da Silva Batista',
+      'https://josias-batista-portfolio.vercel.app',
+      '',
+    )
     .addBearerAuth(
       {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Insira o token obtido no endpoint POST /auth/token',
+        description:
+          'Insira o access_token obtido no endpoint POST /auth/token (sem prefixo Bearer).',
       },
       'JWT-auth',
     )
