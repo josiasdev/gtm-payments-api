@@ -6,6 +6,8 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
 import { isAxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 
@@ -53,11 +55,30 @@ export interface HealthResponse {
 
 @Injectable()
 export class JuntosSeFazGatewayService {
-  constructor(private readonly httpService: HttpService) {}
+  private readonly mockEnabled: boolean;
+
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
+  ) {
+    this.mockEnabled =
+      this.configService.get<string>('JUNTOS_SE_FAZ_MOCK_ENABLED') === 'true';
+  }
 
   async createPayment(
     payload: CreatePaymentPayload,
   ): Promise<CreatePaymentResponse> {
+    if (this.mockEnabled) {
+      return {
+        id: `mock_pay_${randomUUID()}`,
+        status: payload.status ?? 'pending',
+        ...(payload.method.toLowerCase() === 'pix'
+          ? { pix_code: `000201010212MOCKPIX-${payload.reference}` }
+          : {}),
+        created_at: new Date().toISOString(),
+      };
+    }
+
     return this.request<CreatePaymentResponse>('POST', '/payments', { data: payload });
   }
 
@@ -65,6 +86,15 @@ export class JuntosSeFazGatewayService {
     externalId: string,
     reference?: string,
   ): Promise<PaymentResponse> {
+    if (this.mockEnabled) {
+      return {
+        id: externalId,
+        status: 'pending',
+        ...(reference ? { reference } : {}),
+        created_at: new Date().toISOString(),
+      };
+    }
+
     return this.request<PaymentResponse>(
       'GET',
       `/payments/${encodeURIComponent(externalId)}`,
@@ -75,14 +105,26 @@ export class JuntosSeFazGatewayService {
   async refundPayment(
     payload: RefundPaymentPayload,
   ): Promise<RefundPaymentResponse> {
+    if (this.mockEnabled) {
+      return { status: 'refunded', reference: payload.reference };
+    }
+
     return this.request<RefundPaymentResponse>('POST', '/refunds', { data: payload });
   }
 
   async getBalance(): Promise<BalanceResponse> {
+    if (this.mockEnabled) {
+      return { available: 100000, currency: 'BRL', mock: true };
+    }
+
     return this.request<BalanceResponse>('GET', '/balance');
   }
 
   async checkHealth(): Promise<HealthResponse> {
+    if (this.mockEnabled) {
+      return { status: 'ok', mock: true };
+    }
+
     return this.request<HealthResponse>('GET', '/health');
   }
 

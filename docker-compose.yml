@@ -35,6 +35,7 @@ services:
       JUNTOS_SE_FAZ_API_KEY: ${JUNTOS_SE_FAZ_API_KEY:-sandbox-key}
       JUNTOS_SE_FAZ_WEBHOOK_SECRET: ${JUNTOS_SE_FAZ_WEBHOOK_SECRET:-sandbox-webhook-secret}
       JUNTOS_SE_FAZ_TIMEOUT_MS: ${JUNTOS_SE_FAZ_TIMEOUT_MS:-10000}
+      JUNTOS_SE_FAZ_MOCK_ENABLED: ${JUNTOS_SE_FAZ_MOCK_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy
