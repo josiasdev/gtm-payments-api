@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { TokenRequestDto } from './dto/token-request.dto';
@@ -15,6 +15,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Generate a demo JWT access token' })
   @ApiOkResponse({ type: TokenResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid request payload' })
   @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
   createToken(@Body() body: TokenRequestDto): TokenResponseDto {
     return this.authService.createToken(body.clientId, body.apiKey);
