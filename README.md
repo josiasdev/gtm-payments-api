@@ -125,10 +125,11 @@ Tabela baseada em `.env.example`. Valores reais de segredo/credencial devem ser 
 | `JUNTOS_SE_FAZ_API_KEY` | Sim | Credencial de API do gateway sandbox. | definir no ambiente |
 | `JUNTOS_SE_FAZ_WEBHOOK_SECRET` | Sim | Segredo compartilhado para validar webhooks. | definir no ambiente |
 | `JUNTOS_SE_FAZ_TIMEOUT_MS` | Nao | Timeout das chamadas HTTP ao gateway, em milissegundos. | `10000` |
+| `JUNTOS_SE_FAZ_MOCK_ENABLED` | Nao | Habilita mock local do gateway para testes sem acesso ao sandbox (`true`/`false`). Nao substitui a integracao real. | `false` |
 | `AUTH_DEMO_CLIENT_ID` | Nao | Client ID aceito pelo endpoint de token de demonstracao. | `demo-client` |
 | `AUTH_DEMO_API_KEY` | Nao | API key aceita pelo endpoint de token de demonstracao. | `demo-api-key` |
 
-Observacao: a validacao de boot exige `DATABASE_URL`, `JWT_SECRET`, `JUNTOS_SE_FAZ_BASE_URL`, `JUNTOS_SE_FAZ_API_KEY` e `JUNTOS_SE_FAZ_WEBHOOK_SECRET`. As credenciais de demonstracao possuem valores padrao locais (`demo-client` / `demo-api-key`) e devem ser sobrescritas por ambiente quando necessario.
+Observacao: a validacao de boot exige `DATABASE_URL`, `JWT_SECRET`, `JUNTOS_SE_FAZ_BASE_URL`, `JUNTOS_SE_FAZ_API_KEY` e `JUNTOS_SE_FAZ_WEBHOOK_SECRET`. As credenciais de demonstracao possuem valores padrao locais (`demo-client` / `demo-api-key`) e devem ser sobrescritas por ambiente quando necessario. Para testes locais sem acesso ao sandbox, e possivel habilitar `JUNTOS_SE_FAZ_MOCK_ENABLED=true` (modo opcional, apenas para desenvolvimento/teste).
 
 ## Integracao escolhida: Juntos Se Faz Sandbox
 
