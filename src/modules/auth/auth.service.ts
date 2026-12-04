@@ -16,9 +16,13 @@ export class AuthService {
       this.configService.get<string>('AUTH_DEMO_CLIENT_ID') ?? 'demo-client';
     this.demoApiKey =
       this.configService.get<string>('AUTH_DEMO_API_KEY') ?? 'demo-api-key';
-    this.expiresInSeconds = Number(
-      this.configService.get<string>('JWT_EXPIRES_IN_SECONDS') ?? 3600,
-    );
+    const configuredExpiry =
+      this.configService.get<string>('JWT_EXPIRES_IN_SECONDS') ??
+      this.configService.get<string>('JWT_EXPIRES_IN') ??
+      '3600';
+    const parsedExpiry = Number(configuredExpiry);
+    this.expiresInSeconds =
+      Number.isFinite(parsedExpiry) && parsedExpiry > 0 ? parsedExpiry : 3600;
   }
 
   createToken(clientId: string, apiKey: string) {

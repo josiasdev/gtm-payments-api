@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthService } from './auth.service';
 import { TokenRequestDto } from './dto/token-request.dto';
@@ -19,6 +19,7 @@ export class AuthController {
       'Gera um access_token JWT para testes no Swagger. Use clientId "demo-client" e apiKey "demo-api-key" (ou os valores configurados no ambiente).',
   })
   @ApiOkResponse({ type: TokenResponseDto, description: 'Token JWT gerado com sucesso' })
+  @ApiBadRequestResponse({ description: 'Payload invalido' })
   @ApiUnauthorizedResponse({ description: 'Credenciais invalidas' })
   createToken(@Body() body: TokenRequestDto): TokenResponseDto {
     return this.authService.createToken(body.clientId, body.apiKey);

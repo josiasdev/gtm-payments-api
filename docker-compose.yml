@@ -30,7 +30,7 @@ services:
       PORT: 3000
       DATABASE_URL: postgresql://gtm_user:gtm_pass@postgres:5432/gtm_payments?schema=public
       JWT_SECRET: ${JWT_SECRET:-gtm-challenge-jwt-secret-2026}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-3600}
       JUNTOS_SE_FAZ_BASE_URL: ${JUNTOS_SE_FAZ_BASE_URL:-https://sandbox.juntosefaz.com.br/api}
       JUNTOS_SE_FAZ_API_KEY: ${JUNTOS_SE_FAZ_API_KEY:-sandbox-key}
       JUNTOS_SE_FAZ_WEBHOOK_SECRET: ${JUNTOS_SE_FAZ_WEBHOOK_SECRET:-sandbox-webhook-secret}
